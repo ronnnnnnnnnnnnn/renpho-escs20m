@@ -340,12 +340,15 @@ def test_detect_protocol_ignores_a_foreign_address():
 
 
 def test_detect_protocol_classifies_extended_flavor_model_ids():
-    """Model ids 0x0031 (ESCS20MB2 / Elis 1) and 0x0030 (a sibling revision
-    with identical frames) speak the extended flavor and are supported."""
-    # 00 04 | model id | MAC echo | firmware bytes
+    """Model ids 0x0031 (ESCS20MB2 / Elis 1), 0x0030 (a sibling revision
+    with identical frames) and 0x003E (ESCS20MA4) speak the extended flavor
+    and are supported."""
+    # prefix | model id | MAC echo | firmware bytes
     for adv, mac in (
         ("00040031cfea02079367" "0109", "CF:EA:02:07:93:67"),
         ("00040030cfea011922a4" "0109", "CF:EA:01:19:22:A4"),
+        # ESCS20MA4: prefix 00 08. Captured frame, last three MAC octets replaced.
+        ("0008003efb0100123456" "0109", "FB:01:00:12:34:56"),
     ):
         protocol = detect_protocol(
             "ES-CS20M", {MANUFACTURER_ID: bytes.fromhex(adv)}, mac
@@ -384,11 +387,12 @@ def test_detect_protocol_unsupported_model_id_does_not_fall_through_to_qn():
 
 def test_model_id_registry():
     assert KNOWN_BASIC_MODEL_IDS == {0x0003}
-    assert KNOWN_EXTENDED_MODEL_IDS == {0x0030, 0x0031}
+    assert KNOWN_EXTENDED_MODEL_IDS == {0x0030, 0x0031, 0x003E}
     assert KNOWN_MODEL_IDS == KNOWN_BASIC_MODEL_IDS | KNOWN_EXTENDED_MODEL_IDS
-    assert SET_TIME_MODEL_IDS == {0x0030, 0x0031}
+    assert SET_TIME_MODEL_IDS == {0x0030, 0x0031, 0x003E}
     assert is_extended_model(0x0031)
     assert is_extended_model(0x0030)
+    assert is_extended_model(0x003E)
     assert not is_extended_model(0x0003)
     assert not is_extended_model(None)
 

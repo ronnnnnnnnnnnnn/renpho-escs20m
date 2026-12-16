@@ -104,7 +104,8 @@ MANUFACTURER_ID = 0x1A10
 
 SUPPORTED_COMPANY_IDS = frozenset([MANUFACTURER_ID])
 
-ADV_PREFIX = b"\x00\x04"
+# 00 08 has been seen on one unit so far, an ES-CS20M HVIN ESCS20MA4.
+ADV_PREFIXES: tuple[bytes, ...] = (b"\x00\x04", b"\x00\x08")
 ADV_MODEL_SLICE = slice(2, 4)  # model identifier, 16-bit big-endian
 ADV_MAC_SLICE = slice(4, 10)
 _MIN_ADV_LEN = ADV_MAC_SLICE.stop
@@ -116,9 +117,10 @@ _MIN_ADV_LEN = ADV_MAC_SLICE.stop
 #
 # Extended (on-device body composition on 0x18; takes a guest profile):
 # 0x0031 (49) is the ES-CS20M HVIN ESCS20MB2 / Elis 1 (three captured units);
-# 0x0030 (48) is a sibling revision seen on one unit with identical frames.
+# 0x0030 (48) is a sibling revision seen on one unit with identical frames;
+# 0x003E (62) is the ES-CS20M HVIN ESCS20MA4 (one captured unit).
 KNOWN_BASIC_MODEL_IDS: frozenset[int] = frozenset({0x0003})
-KNOWN_EXTENDED_MODEL_IDS: frozenset[int] = frozenset({0x0030, 0x0031})
+KNOWN_EXTENDED_MODEL_IDS: frozenset[int] = frozenset({0x0030, 0x0031, 0x003E})
 KNOWN_MODEL_IDS: frozenset[int] = KNOWN_BASIC_MODEL_IDS | KNOWN_EXTENDED_MODEL_IDS
 
 # What each identifier has been seen on — a description for bug reports, not
@@ -127,13 +129,14 @@ MODEL_LABELS: dict[int, str] = {
     0x0003: "basic flavor (ES-CS20MB1, R-A012, R-A016, ES-26BB-B)",
     0x0030: "extended flavor (sibling revision of ESCS20MB2)",
     0x0031: "extended flavor (ES-CS20M HVIN ESCS20MB2 / Elis 1)",
+    0x003E: "extended flavor (ES-CS20M HVIN ESCS20MA4 / Elis 1)",
 }
 
 # Models on which the set-time command's 9-byte epoch layout is
 # capture-verified. Kept as a per-model allow-list rather than a flavor
 # property: the clock is state the scale persists, so a layout that has not
 # been seen on a given model is not worth guessing at.
-SET_TIME_MODEL_IDS: frozenset[int] = frozenset({0x0030, 0x0031})
+SET_TIME_MODEL_IDS: frozenset[int] = frozenset({0x0030, 0x0031, 0x003E})
 
 
 def is_extended_model(model_id: int | None) -> bool:
@@ -576,10 +579,10 @@ def assert_allowed_write(frame: bytes) -> None:
 def is_advertisement(payload: bytes, address: str | None = None) -> bool:
     """Return True if ``payload`` has the 0x55aa advertisement shape.
 
-    Requires the constant ``00 04`` prefix; when ``address`` is a real
+    Requires a ``00 04`` or ``00 08`` prefix; when ``address`` is a real
     MAC, the forward-order echo at bytes 4-10 must match it.
     """
-    if len(payload) < _MIN_ADV_LEN or not payload.startswith(ADV_PREFIX):
+    if len(payload) < _MIN_ADV_LEN or not payload.startswith(ADV_PREFIXES):
         return False
     if address:
         # A non-MAC address (e.g. a macOS CoreBluetooth UUID) doesn't split

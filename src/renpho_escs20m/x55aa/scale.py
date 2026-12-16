@@ -9,7 +9,7 @@ Basic flavor: the scale computes no body composition on-device and takes
 no profile. The client subscribes, sends the display-unit command once,
 and listens.
 
-Extended flavor (advertised model ids ``0x0030``/``0x0031``): the scale
+Extended flavor (advertised model ids ``0x0030``/``0x0031``/``0x003E``): the scale
 computes body composition on-device from a guest profile written over
 BLE, and releases its final measurement only once such a profile is on
 it — so the client writes one at connect (or, in user-detection mode,
@@ -127,7 +127,7 @@ class Renpho55AAScale(GattScale):
     kilograms regardless of the configured display unit.
 
     ``model_id`` is the model identifier the scale advertises, and selects
-    the flavor: ``0x0030``/``0x0031`` are the extended flavor, whose scales
+    the flavor: ``0x0030``/``0x0031``/``0x003E`` are the extended flavor, whose scales
     compute body composition on-device and will not release a final
     measurement unless a user profile is on the scale; anything else,
     including an identifier this library does not know, is the basic

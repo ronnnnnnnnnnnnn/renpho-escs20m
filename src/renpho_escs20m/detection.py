@@ -15,9 +15,9 @@ AABB broadcast frame (company IDs in :data:`AABB_COMPANY_IDS`)::
 
 0x55aa frame (company IDs in :data:`X55AA_COMPANY_IDS`)::
 
-    [0:2]  fixed 00 04 prefix
+    [0:2]  00 04 or 00 08 prefix
     [2:4]  model identifier, 16-bit big-endian (0x0003 = basic flavor;
-           0x0030/0x0031 = extended flavor; anything else is left
+           0x0030/0x0031/0x003E = extended flavor; anything else is left
            unclassified)
     [4:10] device MAC address, forward byte order
     [10:]  trailing bytes
