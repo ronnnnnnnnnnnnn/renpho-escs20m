@@ -118,6 +118,7 @@ Experimental:
 | R-A012         | —           | `2A26P-RA012N`    | `0x55aa` (basic)       |
 | R-A016         | —           | `2A26P-RA016`     | `0x55aa` (basic)       |
 | ES-CS20M       | `ESCS20MB2` | `2A26P-ESCS20MB2` | `0x55aa` (extended)    |
+| ES-CS20M       | `ESCS20MA4` | ?                 | `0x55aa` (extended)    |
 
 - **Arboleaf CS20M** — QN-series hardware ships the same wire protocol
   on two GATT service layouts, and the library handles both: the FFF0
@@ -133,7 +134,7 @@ Experimental:
 - **`0x55aa` basic flavor (ES-CS20MB1, ES-26BB-B, R-A012, R-A016)** — scales
   that stream weight and bioimpedance over GATT notify characteristic
   `0x2A10` on vendor service `0x1A10`. Supported via `Renpho55AAScale`.
-- **`0x55aa` extended flavor (ES-CS20M `ESCS20MB2`)** — the scale
+- **`0x55aa` extended flavor (ES-CS20M `ESCS20MB2`, `ESCS20MA4`)** — the scale
   computes body composition on-device from a profile sent over BLE, and
   will not release a final at all without one. The library sends a guest
   profile (no user is ever registered on the scale), reports weight and
@@ -141,7 +142,7 @@ Experimental:
   whatever profile the scale held when the measurement committed, which a
   profile written mid-weigh-in cannot guarantee. Compute body composition
   off-scale exactly as for the basic flavor. The client picks this flavor
-  up from the scale's advertisement; `model_id` (`0x0031` / `0x0030`) only
+  up from the scale's advertisement; `model_id` (`0x0031` / `0x0030` / `0x003E`) only
   needs passing to override that.
 
 The pattern so far: marketed model name is unreliable, but the HVIN — and specifically its revision suffix (`A2`, `B1`, `B2`, `N`…) — tracks the actual hardware and apparently also the protocol. If your Renpho scale HVIN ends in `A2`, `B1`, `B2`, or `N`, this library will likely work with it; if it ends in some other suffix, try it out to see if it works and report back on the issue tracker.
@@ -339,7 +340,8 @@ async def main():
 asyncio.run(main())
 ```
 
-Extended-flavor units (`ESCS20MB2`, model ids `0x0031`/`0x0030`) additionally
+Extended-flavor units (`ESCS20MB2`, `ESCS20MA4`; model ids
+`0x0031`/`0x0030`/`0x003E`) additionally
 take a profile. The flavor is learned from the scale's advertisement, so
 `model_id` is optional. Pass either a fixed profile (single user), an async
 resolver called once per weigh-in with the settled weight (several users), or
@@ -444,8 +446,8 @@ Frame layouts (manufacturer-data value, company ID already stripped):
 - QN (company ID 65535): `[0:2]` model identifier, 16-bit big-endian; `[2:4]`
   model-dependent constants; `[4]` pending stored-record count, which varies
   with device state; `[5:11]` device MAC address, little-endian.
-- 0x55aa (company ID `0x1A10`): `[0:2]` fixed `00 04` prefix; `[2:4]` model
-  identifier, 16-bit big-endian (`0x0003` = basic flavor, `0x0030`/`0x0031` =
+- 0x55aa (company ID `0x1A10`): `[0:2]` `00 04` or `00 08` prefix; `[2:4]` model
+  identifier, 16-bit big-endian (`0x0003` = basic flavor, `0x0030`/`0x0031`/`0x003E` =
   extended flavor — `Renpho55AAScale` reads it from here itself); `[4:10]` device MAC
   address, forward byte order; `[10:]` trailing bytes.
 - AABB (company ID 65535): `[0:2]` `0xAABB` magic; `[2:8]` device MAC address,
@@ -582,7 +584,7 @@ identifier registry grows.
   GATT variant (LeFu hardware). It subscribes to notification characteristic
   `0x2A10` on vendor service `0x1A10`.
 - `model_id` is the identifier the scale advertises, and selects the flavor:
-  `0x0030`/`0x0031` are the extended flavor, anything else the basic one. It is
+  `0x0030`/`0x0031`/`0x003E` are the extended flavor, anything else the basic one. It is
   optional — learned from the advertisement when omitted; pass it to override.
 - `profile` applies to the extended flavor only, where the scale releases no
   final without a profile on it. It takes an `X55AAProfile`, an async resolver
